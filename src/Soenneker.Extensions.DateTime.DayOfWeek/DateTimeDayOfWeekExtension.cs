@@ -160,7 +160,7 @@ public static class DateTimeDayOfWeekExtension
 
         int signedDistance = next ? distance : -distance;
         System.DateTime boundary = local.Date.AddDays(signedDistance + (end ? 1 : 0));
-        System.DateTime resolved = ResolveLocalBoundary(boundary, timeZoneInfo);
+        System.DateTime resolved = ReferenceEquals(timeZoneInfo, System.TimeZoneInfo.Utc) ? boundary : ResolveLocalBoundary(boundary, timeZoneInfo);
 
         return end ? resolved.AddTicks(-1) : resolved;
     }
