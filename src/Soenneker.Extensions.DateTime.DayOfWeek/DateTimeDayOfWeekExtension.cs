@@ -170,6 +170,20 @@ public static class DateTimeDayOfWeekExtension
     {
         boundary = System.DateTime.SpecifyKind(boundary, System.DateTimeKind.Unspecified);
 
+        if (ReferenceEquals(_lastBoundary.Zone, timeZoneInfo) && _lastBoundary.Local == boundary)
+            return _lastBoundary.Utc;
+
+        System.DateTime resolved = ResolveUncached(boundary, timeZoneInfo);
+        _lastBoundary = (timeZoneInfo, boundary, resolved);
+        return resolved;
+    }
+
+    // Only the most recent successful conversion is retained on each thread.
+    [System.ThreadStatic]
+    private static (System.TimeZoneInfo? Zone, System.DateTime Local, System.DateTime Utc) _lastBoundary;
+
+    private static System.DateTime ResolveUncached(System.DateTime boundary, System.TimeZoneInfo timeZoneInfo)
+    {
         while (timeZoneInfo.IsInvalidTime(boundary))
             boundary = boundary.AddMinutes(1);
 
