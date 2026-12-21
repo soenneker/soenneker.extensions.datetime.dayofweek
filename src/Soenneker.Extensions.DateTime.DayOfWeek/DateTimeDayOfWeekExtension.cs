@@ -19,7 +19,7 @@ public static class DateTimeDayOfWeekExtension
     {
         int daysToSubtract = (dateTime.DayOfWeek - dayOfWeek + 7) % 7;
         daysToSubtract = daysToSubtract == 0 ? 7 : daysToSubtract;
-        System.DateTime previousDay = dateTime.AddDays(-daysToSubtract);
+        System.DateTime previousDay = dateTime.AddTicks(-daysToSubtract * System.TimeSpan.TicksPerDay);
 
         return previousDay;
     }
@@ -35,7 +35,7 @@ public static class DateTimeDayOfWeekExtension
     {
         int daysToAdd = (dayOfWeek - dateTime.DayOfWeek + 7) % 7;
         daysToAdd = daysToAdd == 0 ? 7 : daysToAdd;
-        System.DateTime nextDay = dateTime.AddDays(daysToAdd);
+        System.DateTime nextDay = dateTime.AddTicks(daysToAdd * System.TimeSpan.TicksPerDay);
 
         return nextDay;
     }
@@ -150,7 +150,8 @@ public static class DateTimeDayOfWeekExtension
         System.DateTime utcInstant = utc.Kind == System.DateTimeKind.Utc
             ? utc
             : System.DateTime.SpecifyKind(utc, System.DateTimeKind.Utc);
-        System.DateTime local = System.TimeZoneInfo.ConvertTimeFromUtc(utcInstant, timeZoneInfo);
+        bool isUtc = ReferenceEquals(timeZoneInfo, System.TimeZoneInfo.Utc);
+        System.DateTime local = isUtc ? utcInstant : System.TimeZoneInfo.ConvertTimeFromUtc(utcInstant, timeZoneInfo);
 
         int distance = next
             ? (dayOfWeek - local.DayOfWeek + 7) % 7
@@ -159,8 +160,8 @@ public static class DateTimeDayOfWeekExtension
             distance = 7;
 
         int signedDistance = next ? distance : -distance;
-        System.DateTime boundary = local.Date.AddDays(signedDistance + (end ? 1 : 0));
-        System.DateTime resolved = ReferenceEquals(timeZoneInfo, System.TimeZoneInfo.Utc) ? boundary : ResolveLocalBoundary(boundary, timeZoneInfo);
+        System.DateTime boundary = local.Date.AddTicks((signedDistance + (end ? 1 : 0)) * System.TimeSpan.TicksPerDay);
+        System.DateTime resolved = isUtc ? boundary : ResolveLocalBoundary(boundary, timeZoneInfo);
 
         return end ? resolved.AddTicks(-1) : resolved;
     }
